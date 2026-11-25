@@ -13,7 +13,7 @@
         standard Doris SQL and validates the generated SQL with the same parser. The server receives
         ordinary Doris SQL, so it needs no PIPE support.</p>
 
-        <p>Compatible with the 2026.2 and 2026.3 IDE lines.</p>
+        <p>Compatible with the 2026.3 IDE line, running on the IDE's Java 25.</p>
 
         <ul>
             <li><b>Correct statement boundaries.</b> Doris syntax that the generic MySQL dialect
@@ -64,6 +64,12 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <b>1.8.1</b> - IDE 2026.3.
+        <ul>
+            <li>Supports the IDE 2026.3 line on the IDE's Java 25; IDE 2026.2 is no longer supported. Compatibility remains capped at build 263.*.</li>
+            <li>Build and verification targets use the latest patched 2026.3 IDEs, including the 2026.3.1 EAP.</li>
+            <li>Brikk SQL and IntelliJ support remain at 1.0.1. Introspector capability forwarding and plugin behavior are unchanged from 1.8.0.</li>
+        </ul>
         <b>1.8.0</b> - IDE 2026.2 and later on Java 25.
         <ul>
             <li>Requires IDE 2026.2 or later and runs on the IDE's Java 25; IDE 2026.1 is no longer supported.</li>

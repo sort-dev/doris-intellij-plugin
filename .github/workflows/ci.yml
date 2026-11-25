@@ -29,8 +29,8 @@ jobs:
       - name: Test Brikk Kotlin injection
         run: ./gradlew test -Ptest.kotlin=present --tests '*BrikkDoris*'
 
-      - name: Test Brikk on newer Kotlin runtimes
-        run: ./gradlew test262 test263 -Ptest.kotlin=present
+      - name: Test Brikk on the supported Kotlin runtime
+        run: ./gradlew test263 -Ptest.kotlin=present
 
       - name: Build plugin
         run: ./gradlew buildPlugin
@@ -49,7 +49,7 @@ jobs:
           name: test-results
           path: build/reports/tests/
 
-  # Plugin Verifier against the IDE builds pinned in build-logic/gradle/libs.versions.toml, on demand.
+  # Plugin Verifier against the patched IDE builds selected in settings.gradle.kts, on demand.
   # release/<version> pushes run the strict API verifier in release.yml before publishing.
   #
   # Treat an unresolved-class failure here skeptically: local/CI verifyPlugin once reported

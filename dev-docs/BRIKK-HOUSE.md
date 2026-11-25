@@ -112,7 +112,7 @@ This lane verifies compiler-generated `SourceOut` members on cold open and reads
 them through the helper into the Doris SQL table type. It does not manufacture
 an output interface or claim generation is implemented in the helper.
 
-The plugin compiles against IDEA 262.10968.63 (2026.2) with JDK 25 to make Kotlin APIs
+The plugin compiles against IDEA 263.7307.353 (2026.3) with JDK 25 to make Kotlin APIs
 available. Kotlin extensions register through an optional dependency descriptor,
 not a required Kotlin dependency in DataGrip.
 

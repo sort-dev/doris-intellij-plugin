@@ -28,6 +28,9 @@ import dev.sort.doris.DorisCatalogs
 import dev.sort.doris.sql.DorisSqlDialect
 import dev.sort.doris.sqlResolveInspection
 import java.io.File
+import java.util.concurrent.CompletableFuture
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
 /**
  * The real platform introspection against a live Doris (scripts/doris-live.sh starts one with an
@@ -75,7 +78,13 @@ class DorisIntrospectionLiveTest : BasePlatformTestCase() {
     }
 
     private fun sync(context: LoaderContext) {
-        val future = checkNotNull(DataSourceSyncManager.getInstance().tryPerform(context, true, false)) { "no sync task" }.toFuture()
+        val future = CompletableFuture.supplyAsync {
+            runBlocking {
+                withTimeout(120_000) {
+                    checkNotNull(DataSourceSyncManager.getInstance().tryPerformSync(context, true, false)) { "no sync task" }
+                }
+            }
+        }
         PlatformTestUtil.waitForFuture(future, 120_000)
         settle()
     }

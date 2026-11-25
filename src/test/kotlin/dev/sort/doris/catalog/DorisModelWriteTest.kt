@@ -37,6 +37,7 @@ class DorisModelWriteTest : BasePlatformTestCase() {
         override fun save(element: BasicSourceAware, text: CompositeText?) = Unit
         override fun queueDelete(element: BasicElement) = Unit
         override fun load(element: BasicSourceAware): CompositeText? = null
+        override fun getTextHash(element: BasicSourceAware): Int = 0
         override fun getVersion(element: BasicElement): Long? = null
         override fun setVersion(element: BasicElement, version: Long?) = Unit
         override fun writeSession(model: BasicModModel, runnable: Runnable) = runnable.run()

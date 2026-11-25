@@ -7,10 +7,103 @@ on:
 
 jobs:
   release:
+    name: GitHub Release
+    runs-on: ubuntu-latest
     permissions:
       contents: write
-    uses: sort-dev/intellij-sql-plugin-gradle-conventions/.github/workflows/release-plugin-zip.yml@387c9f39bf66142cf9f07074bc340f44ae1d3801
-    with:
-      java-version: "25"
-      plugin-id: dev.sort.doris-intellij-plugin
-      title: SQL Dialect for Apache Doris
+    env:
+      PLUGIN_ID: dev.sort.doris-intellij-plugin
+    # The shared workflow hardcodes a 262 target. Read this plugin's patched
+    # 263-only targets instead, preserving its main/tag/ZIP safety checks.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require a release branch from main
+        run: |
+          set -euo pipefail
+          [[ $GITHUB_REF == refs/heads/release/* ]] || { echo "Release requires a release/<version> branch"; exit 1; }
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "Release commit $GITHUB_SHA is not on main."
+            exit 1
+          }
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Read release version and verification targets
+        id: metadata
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+
+          versions = re.findall(r'^version = "([^"]+)"$', Path("build.gradle.kts").read_text(), re.M)
+          if len(versions) != 1 or not re.fullmatch(r"\d+(?:\.\d+)+", versions[0]):
+              raise SystemExit("Expected one release version in build.gradle.kts")
+          version = versions[0]
+          if os.environ["GITHUB_REF_NAME"] != f"release/{version}":
+              raise SystemExit("Release branch must match the declared version")
+          matches = re.findall(r'version\("intellij-verifier-ides", "([^"]+)"\)', Path("settings.gradle.kts").read_text())
+          if len(matches) != 1 or not matches[0].split():
+              raise SystemExit("Expected one explicit verification target list in settings.gradle.kts")
+          targets = matches[0].split()
+          if any(not re.fullmatch(r"(?:IU|DB)-263\.\d+\.\d+", target) for target in targets):
+              raise SystemExit("Expected explicit supported 263 IDE builds")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"version={version}\ntargets={' '.join(targets)}\n")
+          PY
+
+      - name: Build and audit the release ZIP
+        env:
+          VERIFICATION_IDES: ${{ steps.metadata.outputs.targets }}
+        run: ./gradlew buildPlugin verifyPlugin -Prelease=true "-PverificationIdes=$VERIFICATION_IDES"
+
+      - name: Check exact approved internal API usages
+        env:
+          V: ${{ steps.metadata.outputs.version }}
+          VERIFICATION_IDES: ${{ steps.metadata.outputs.targets }}
+        run: |
+          read -r -a targets <<< "$VERIFICATION_IDES"
+          python3 build-logic/tools/check-api-approvals.py build/reports/pluginVerifier "$PLUGIN_ID" "$V" "${targets[@]}"
+
+      - name: Preserve complete verifier reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plugin-verifier-reports
+          path: build/reports/pluginVerifier/
+          if-no-files-found: warn
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.metadata.outputs.version }}
+        run: |
+          set -euo pipefail
+          ZIP=$(python3 build-logic/tools/verify-release-zip.py build/distributions "$PLUGIN_ID" "$V")
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v$V already exists"
+            exit 1
+          fi
+          if tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$V" --jq .sha 2>/dev/null); then
+            [[ $tagged == "$GITHUB_SHA" ]] || { echo "Tag v$V points to $tagged, not $GITHUB_SHA"; exit 1; }
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$V" -f "sha=$GITHUB_SHA" >/dev/null
+          fi
+          gh release create "v$V" "$ZIP" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --target "$GITHUB_SHA" \
+            --title "SQL Dialect for Apache Doris $V" \
+            --notes "Plugin ZIP for manual installation (Settings → Plugins → ⚙ → Install Plugin from Disk).
+          Built from \`$GITHUB_REF_NAME\` @ $GITHUB_SHA. See plugin.xml change-notes for details."

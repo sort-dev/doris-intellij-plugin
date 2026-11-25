@@ -6,7 +6,7 @@ Please anonymize table and schema names first.
 ## Setup
 
 - JDK 25 (`mise install` picks up the version from `mise.toml`).
-- Nothing else. Gradle downloads the IntelliJ IDEA 2026.2 SDK (262.10968.63) on the first build.
+- Nothing else. Gradle downloads the patched IntelliJ IDEA 2026.3 SDK (263.7307.353) on the first build.
 - You don't need a Doris server for the normal test suite.
 
 ## Everyday commands
@@ -15,13 +15,14 @@ Please anonymize table and schema names first.
 ./gradlew buildPlugin          # zip in build/distributions/
 ./gradlew test                 # headless test suite
 ./gradlew test --rerun-tasks   # force a rerun when Gradle says "up-to-date"
-./gradlew verifyPlugin         # binary compatibility check against 2026.2 and 2026.3
+./gradlew verifyPlugin         # binary compatibility check against patched 2026.3 IDEs and EAP
 ./gradlew runIde               # sandbox IDE with the plugin installed
 ```
 
 Run `verifyPlugin` before touching anything near the database metadata model. It must report zero
-compatibility problems. One plugin zip serves IDE builds 262 and 263, running on the IDE's
-Java 25. `test262` and `test263` run the suite on the pinned IDE runtimes. The regular
+compatibility problems. One plugin zip serves IDE 2026.3 (since-build 263, until-build 263.*),
+running on the IDE's Java 25. `test263` runs the suite on the patched 263 runtime. Older IDE
+lines are not release targets. The regular
 suite runs without Kotlin loaded; `-Ptest.kotlin=absent` selects that lane explicitly.
 
 Other useful options:
@@ -62,7 +63,7 @@ Toggling the catalog flag clears each Doris data source's cached model once on t
 
 - Doris PIPE translation and the Doris function catalog come from the `dev.brikk.house:brikk-sql-*`
   libraries on Maven Central. Baseline versions live in `build-logic/gradle/libs.versions.toml`;
-  plugin-specific version overrides live in `settings.gradle.kts` so the vendored build stays pristine.
+   plugin-specific library and IDE version overrides live in `settings.gradle.kts` so the vendored build stays pristine.
 - Doris's SQL parser isn't published upstream, so we vendor a pinned build in `vendor/lib/`.
   [vendor/README.md](vendor/README.md) has the commit and rebuild steps.
 - The shared build setup in `build-logic/` is vendored from the conventions repo. See
@@ -84,7 +85,9 @@ Maintainers only.
 2. Create a `release/<version>` branch from that commit and push it. If the commit has `[skip ci]`,
    start the workflow by hand with `gh workflow run release.yml --ref release/<version>`.
 3. The workflow builds with `-Prelease=true`, which keeps the version as-is and refuses snapshot
-   libraries. It also runs API verification on IDE builds 262 and 263.
+   libraries. It also runs API verification on the patched 263 stable and EAP targets declared
+   by `intellij-verifier-ides` in `settings.gradle.kts`. The local release workflow reads that
+   list rather than using the shared workflow's older hardcoded IDE targets.
 4. New internal or experimental IDE API usages fail the release unless they're listed in
    `api-usage-approvals.txt` with owner approval.
 5. The owner uploads to the JetBrains Marketplace. Passing verification doesn't mean Marketplace

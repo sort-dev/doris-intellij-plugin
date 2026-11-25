@@ -1,6 +1,6 @@
 package dev.sort.doris.catalog
 
-import com.intellij.database.actions.ddl.CreateObjectAction
+import com.intellij.database.schemaEditor.actions.CreateObjectAction
 import com.intellij.database.dialects.mssql.model.MsRoot
 import com.intellij.database.dialects.mysqlbase.generator.MysqlBaseScriptGenerator
 import com.intellij.database.model.ModelFactory
@@ -145,6 +145,7 @@ class DorisScriptGeneratorTest : BasePlatformTestCase() {
         override fun save(element: BasicSourceAware, text: CompositeText?) = Unit
         override fun queueDelete(element: BasicElement) = Unit
         override fun load(element: BasicSourceAware): CompositeText? = null
+        override fun getTextHash(element: BasicSourceAware): Int = 0
         override fun getVersion(element: BasicElement): Long? = null
         override fun setVersion(element: BasicElement, version: Long?) = Unit
         override fun writeSession(model: BasicModModel, runnable: Runnable) = runnable.run()
