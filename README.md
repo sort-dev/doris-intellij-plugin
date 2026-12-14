@@ -11,7 +11,7 @@ SQL, so it needs no PIPE support.
 
 Version **1.8.1** supports **IDE 2026.3 on the IDE's Java 25**; IDE 2026.1
 and 2026.2 are no longer supported. It forwards the connection-aware introspector capability
-check and keeps **Brikk SQL 1.0.1 and IntelliJ support 1.0.1**, with the
+check and bundles **Brikk SQL 1.0.2 and IntelliJ support 1.0.2**, with the
 SQLGlot 30.29 catch-up. Doris full-text MATCH operators such as `MATCH_ANY` now lower
 in PIPE queries. The embedded engine also improves nested XOR, SHA384/512 handling,
 expression precedence, numeric tokens next to `END`, primary-key sort directions and

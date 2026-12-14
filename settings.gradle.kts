@@ -13,9 +13,9 @@ dependencyResolutionManagement {
             version("intellij-verifier-ides", "IU-263.7307.353 DB-263.7307.336 IU-263.8311.30")
             version("antlr", "4.13.2")
             version("sql-transpiler-plugin", "0.2.0")
-            version("brikk-sql-core", "1.0.1")
-            version("brikk-sql-verify", "1.0.1")
-            version("brikk-sql-intellij-support", "1.0.1")
+            version("brikk-sql-core", "1.0.2")
+            version("brikk-sql-verify", "1.0.2")
+            version("brikk-sql-intellij-support", "1.0.2")
         }
     }
 }
